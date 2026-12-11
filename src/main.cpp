@@ -51,7 +51,7 @@ namespace {
             SKSE::stl::report_and_fail("SKSE log_directory not provided, logs disabled.");
         }
 
-        auto path = *logDir / fmt::format(FMT_STRING("{}.log"), Version::NAME);
+        auto path = *logDir / std::format("{}.log", Version::NAME);
 
         try {
             auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(path.string(), true);
@@ -76,7 +76,7 @@ namespace {
             }
             logger::info("Game: Skyrim {} v{}.{}.{}.{}", runtime, ver[0], ver[1], ver[2], ver[3]);
         } catch (const std::exception& ex) {
-            SKSE::stl::report_and_fail(fmt::format("Log init failed: {}", ex.what()));
+            SKSE::stl::report_and_fail(std::format("Log init failed: {}", ex.what()));
         }
     }
 
@@ -248,7 +248,7 @@ namespace {
                             (result.prunedSell ? ", sell container" : "") +
                             (vendorsPruned > 0 ? ", " + std::to_string(vendorsPruned) + " vendors" : "") +
                             " (missing mods?)";
-                        RE::DebugNotification(msg.c_str());
+                        RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                         logger::warn("{}", msg);
                     }
                     DisplayName::ApplyAll();

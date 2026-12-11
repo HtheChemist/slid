@@ -40,14 +40,14 @@ void UIHelper::ShowMessageBox(const std::string& a_body,
     msgBoxData->callback = RE::BSTSmartPointer<RE::IMessageBoxCallback>(
         new CallbackAdapter(std::move(a_callback)));
 
-    msgBoxData->QueueMessage();
+    RE::MessageBoxMenu::QueueMessage(msgBoxData);
 }
 
 // --- Dismantle Network Flow ---
 
 void UIHelper::BeginDismantleNetwork(RE::TESObjectREFR* a_masterRef) {
     if (!a_masterRef) {
-        RE::DebugNotification(T("$SLID_ErrNoTarget").c_str());
+        RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoTarget").c_str());
         return;
     }
 
@@ -56,7 +56,7 @@ void UIHelper::BeginDismantleNetwork(RE::TESObjectREFR* a_masterRef) {
 
     auto networkName = mgr->FindNetworkByMaster(formID);
     if (networkName.empty()) {
-        RE::DebugNotification(T("$SLID_ErrNotNetworkMaster").c_str());
+        RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNotNetworkMaster").c_str());
         Feedback::OnError();
         return;
     }
@@ -69,13 +69,13 @@ void UIHelper::BeginDismantleNetwork(RE::TESObjectREFR* a_masterRef) {
                 auto* mgr = NetworkManager::GetSingleton();
                 if (mgr->RemoveNetwork(networkName)) {
                     std::string msg = TF("$SLID_NotifyNetworkDestroyed", networkName);
-                    RE::DebugNotification(msg.c_str());
+                    RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                     logger::info("Dismantled network '{}'", networkName);
                     if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(formID)) {
                         Feedback::OnDismantleNetwork(ref);
                     }
                 } else {
-                    RE::DebugNotification(T("$SLID_ErrDismantleFailed").c_str());
+                    RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrDismantleFailed").c_str());
                     Feedback::OnError();
                 }
             });

@@ -25,23 +25,7 @@
 #include "DisplayName.h"
 
 #include <random>
-
-// TESTopicInfoEvent is forward-declared in CommonLibSSE-NG but never defined.
-// Layout from powerof3/CommonLibSSE (dev branch).
-namespace RE {
-    namespace REFREventCallbacks {
-        class IEventCallback;
-    }
-
-    struct TESTopicInfoEvent {
-        BSTSmartPointer<REFREventCallbacks::IEventCallback> callback;         // 00
-        NiPointer<TESObjectREFR>                            speakerRef;       // 08
-        FormID                                              topicInfoFormID;  // 10
-        std::uint32_t                                       type;             // 14 (0=begin, 1=end)
-        std::uint16_t                                       stage;            // 18
-    };
-    static_assert(sizeof(TESTopicInfoEvent) == 0x20);
-}
+// TESTopicInfoEvent: defined by CommonLibSSE-NG v20 (same layout as the local copy that used to live here).
 
 namespace ConsoleCommands {
 
@@ -94,7 +78,7 @@ namespace ConsoleCommands {
                 // Snapshot crosshair target (main thread — safe to read CrosshairPickData)
                 auto* crosshair = RE::CrosshairPickData::GetSingleton();
                 if (crosshair) {
-                    auto target = crosshair->target.get();
+                    auto target = crosshair->GetActiveTarget().get();
                     if (target) {
                         g_capturedTarget.store(target->GetFormID());
                         logger::debug("SpellCast: captured target {:08X} ({})",
@@ -139,7 +123,7 @@ namespace ConsoleCommands {
                 RE::BSTEventSource<RE::TESTopicInfoEvent>*) override {
 
                 if (!a_event) return RE::BSEventNotifyControl::kContinue;
-                if (a_event->type != 0) return RE::BSEventNotifyControl::kContinue;
+                if (a_event->type.underlying() != 0) return RE::BSEventNotifyControl::kContinue;
 
                 if (a_event->topicInfoFormID == g_vendorAcceptInfoID && g_vendorAcceptInfoID != 0) {
                     logger::info("TopicInfoEvent: matched SLID_VendorAccept ({:08X})", g_vendorAcceptInfoID);
@@ -193,7 +177,7 @@ namespace ConsoleCommands {
                             }
 
                             std::string msg = TF("$SLID_NotifyNetworkCreated", finalName);
-                            RE::DebugNotification(msg.c_str());
+                            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
 
                             logger::info("SetMasterAuto: created network '{}' with master {:08X}",
                                          finalName, formID);
@@ -215,14 +199,14 @@ namespace ConsoleCommands {
             auto* ref = GetCapturedTarget();
             if (!ref) {
                 logger::error("SetMasterAuto: no crosshair target");
-                RE::DebugNotification(T("$SLID_ErrNoTarget").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoTarget").c_str());
                 Feedback::OnError();
                 return "";
             }
 
             if (ref->As<RE::Actor>()) {
                 logger::warn("SetMasterAuto: target {:08X} is an actor, not a container", ref->GetFormID());
-                RE::DebugNotification(T("$SLID_ErrNoTarget").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoTarget").c_str());
                 Feedback::OnError();
                 return "";
             }
@@ -230,7 +214,7 @@ namespace ConsoleCommands {
             if (!ref->GetContainer()) {
                 logger::error("SetMasterAuto: target {:08X} ({}) is not a container",
                              ref->GetFormID(), ref->GetName());
-                RE::DebugNotification(T("$SLID_ErrNoTarget").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoTarget").c_str());
                 Feedback::OnError();
                 return "";
             }
@@ -240,7 +224,7 @@ namespace ConsoleCommands {
             // Cannot designate a sell container as master
             if (mgr->GetSellContainerFormID() == ref->GetFormID()) {
                 logger::warn("SetMasterAuto: target {:08X} is already the sell container", ref->GetFormID());
-                RE::DebugNotification(T("$SLID_ErrSellAsMaster").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrSellAsMaster").c_str());
                 Feedback::OnError();
                 return "";
             }
@@ -284,13 +268,13 @@ namespace ConsoleCommands {
         void BeginTagContainer(RE::StaticFunctionTag*) {
             auto* ref = GetCapturedTarget();
             if (!ref || ref->As<RE::Actor>()) {
-                RE::DebugNotification(T("$SLID_ErrNoTarget").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoTarget").c_str());
                 Feedback::OnError();
                 return;
             }
 
             if (!ref->GetContainer()) {
-                RE::DebugNotification(T("$SLID_ErrNotContainer").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNotContainer").c_str());
                 Feedback::OnError();
                 return;
             }
@@ -301,7 +285,7 @@ namespace ConsoleCommands {
             // Check if already a master
             auto masterNet = mgr->FindNetworkByMaster(formID);
             if (!masterNet.empty()) {
-                RE::DebugNotification(T("$SLID_ErrCannotTagMaster").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrCannotTagMaster").c_str());
                 Feedback::OnError();
                 return;
             }
@@ -332,7 +316,7 @@ namespace ConsoleCommands {
         void BeginDeregister(RE::StaticFunctionTag*) {
             auto* ref = GetCapturedTarget();
             if (!ref || ref->As<RE::Actor>()) {
-                RE::DebugNotification(T("$SLID_ErrNoTarget").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoTarget").c_str());
                 Feedback::OnError();
                 return;
             }
@@ -353,13 +337,13 @@ namespace ConsoleCommands {
                 auto tagName = mgr->GetTagName(formID);
                 mgr->UntagContainer(formID);
                 std::string msg = TF("$SLID_NotifyDeregistered", tagName);
-                RE::DebugNotification(msg.c_str());
+                RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                 Feedback::OnUntagContainer(ref);
                 return;
             }
 
             // Neither master nor tagged
-            RE::DebugNotification(T("$SLID_ErrNotMasterOrTagged").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNotMasterOrTagged").c_str());
             Feedback::OnError();
         }
 
@@ -383,7 +367,7 @@ namespace ConsoleCommands {
 
             if (!shaderWhite || !shaderBlue) {
                 logger::error("BeginDetect: shaders not found in ESP");
-                RE::DebugNotification(T("$SLID_ErrDetectShaders").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrDetectShaders").c_str());
                 Feedback::OnError();
                 return;
             }
@@ -500,7 +484,7 @@ namespace ConsoleCommands {
                 summary += ". " + std::to_string(scieContainers.size()) + " SCIE";
             }
 
-            RE::DebugNotification(summary.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(summary.c_str());
             Feedback::OnDetectContainers();
 
             logger::info("BeginDetect: {} masters (white), {} others (blue), sell={} (orange), {} available (green), {} total applied",
@@ -512,13 +496,13 @@ namespace ConsoleCommands {
         void BeginSellContainer(RE::StaticFunctionTag*) {
             auto* ref = GetCapturedTarget();
             if (!ref || ref->As<RE::Actor>()) {
-                RE::DebugNotification(T("$SLID_ErrNoTarget").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoTarget").c_str());
                 Feedback::OnError();
                 return;
             }
 
             if (!ref->GetContainer()) {
-                RE::DebugNotification(T("$SLID_ErrNotContainer").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNotContainer").c_str());
                 Feedback::OnError();
                 return;
             }
@@ -529,7 +513,7 @@ namespace ConsoleCommands {
             // Cannot designate a master container as sell container
             auto masterNet = mgr->FindNetworkByMaster(formID);
             if (!masterNet.empty()) {
-                RE::DebugNotification(T("$SLID_ErrMasterAsSell").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrMasterAsSell").c_str());
                 Feedback::OnError();
                 return;
             }
@@ -537,14 +521,14 @@ namespace ConsoleCommands {
             // Toggle: if already the sell container, clear it
             if (mgr->GetSellContainerFormID() == formID) {
                 mgr->ClearSellContainer();
-                RE::DebugNotification(T("$SLID_NotifySellRemoved").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NotifySellRemoved").c_str());
                 Feedback::OnClearSellContainer(ref);
                 return;
             }
 
             // Block if a different sell container already exists — must clear first
             if (mgr->HasSellContainer()) {
-                RE::DebugNotification(T("$SLID_ErrSellAlreadySet").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrSellAlreadySet").c_str());
                 Feedback::OnError();
                 return;
             }
@@ -558,7 +542,7 @@ namespace ConsoleCommands {
 
             DisplayName::Apply(formID);
 
-            RE::DebugNotification(T("$SLID_NotifySellDesignated").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NotifySellDesignated").c_str());
             Feedback::OnSetSellContainer(ref);
 
         }
@@ -656,7 +640,7 @@ namespace ConsoleCommands {
             }
 
             std::string msg = TF("$SLID_NotifyVendorEstablished", vendorName);
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
 
             // Close dialogue — the transaction is complete
             if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
@@ -712,7 +696,7 @@ namespace ConsoleCommands {
             }
 
             std::string msg = TF("$SLID_NotifyVendorCancelled", vendorName);
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
 
             logger::info("OnVendorDialogueCancel: deregistered {} ({:08X}), refunded {} gold",
                          vendorName, npcBaseID, kRefund);
@@ -1347,7 +1331,7 @@ namespace ConsoleCommands {
             if (a_formID == 0) return "";
 
             auto* dataHandler = RE::TESDataHandler::GetSingleton();
-            if (!dataHandler) return fmt::format("0x{:08X}", a_formID);
+            if (!dataHandler) return std::format("0x{:08X}", a_formID);
 
             // Determine if ESL-flagged (light plugin)
             bool isLight = (a_formID & 0xFF000000) == 0xFE000000;
@@ -1379,10 +1363,10 @@ namespace ConsoleCommands {
             }
 
             if (pluginName.empty()) {
-                return fmt::format("0x{:08X}", a_formID);
+                return std::format("0x{:08X}", a_formID);
             }
 
-            return fmt::format("{}|0x{:X}", pluginName, localID);
+            return std::format("{}|0x{:X}", pluginName, localID);
         }
 
         /// Extract plugin name from a runtime FormID, or empty string if not resolvable
@@ -1468,7 +1452,7 @@ namespace ConsoleCommands {
                 return false;
             }
 
-            auto outputPath = dir / fmt::format("SLID_GEN_{}.ini", sanitized);
+            auto outputPath = dir / std::format("SLID_GEN_{}.ini", sanitized);
 
             std::ofstream out(outputPath);
             if (!out.is_open()) {
@@ -1722,9 +1706,9 @@ namespace ConsoleCommands {
                         bool result = GeneratePresetINI(nullptr, netBS, nameBS);
                         if (result) {
                             NetworkManager::GetSingleton()->ReloadPresets();
-                            RE::DebugNotification(T("$SLID_ExportGenerated").c_str());
+                            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ExportGenerated").c_str());
                         } else {
-                            RE::DebugNotification(T("$SLID_ExportFailed").c_str());
+                            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ExportFailed").c_str());
                         }
                     });
             };
@@ -1737,7 +1721,7 @@ namespace ConsoleCommands {
         auto* mgr = NetworkManager::GetSingleton();
         auto names = mgr->GetNetworkNames();
         if (names.empty()) {
-            RE::DebugNotification(T("$SLID_ErrNoNetworks").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNoNetworks").c_str());
             return;
         }
         auto networkName = names[0];
@@ -1825,9 +1809,9 @@ namespace ConsoleCommands {
                     if (moved > 0) {
                         Feedback::OnWhoosh();
                         std::string msg = TF("$SLID_NotifyWhooshed", std::to_string(moved));
-                        RE::DebugNotification(msg.c_str());
+                        RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                     } else {
-                        RE::DebugNotification(T("$SLID_NothingToWhoosh").c_str());
+                        RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToWhoosh").c_str());
                     }
                 });
             return;
@@ -1837,9 +1821,9 @@ namespace ConsoleCommands {
         if (moved > 0) {
             Feedback::OnWhoosh();
             std::string msg = TF("$SLID_NotifyWhooshed", std::to_string(moved));
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
         } else {
-            RE::DebugNotification(T("$SLID_NothingToWhoosh").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToWhoosh").c_str());
         }
     }
 
@@ -1848,14 +1832,14 @@ namespace ConsoleCommands {
         auto result = Distributor::Distribute(a_networkName);
         Feedback::OnSort();
         std::string msg = TF("$SLID_NotifySorted", std::to_string(result.totalItems));
-        RE::DebugNotification(msg.c_str());
+        RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
     }
 
     /// Sweep (gather all items back to master).
     void DoSweep(const std::string& a_networkName) {
         auto gathered = Distributor::GatherToMaster(a_networkName);
         std::string msg = TF("$SLID_NotifySwept", std::to_string(gathered));
-        RE::DebugNotification(msg.c_str());
+        RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
     }
 
     /// Open the config menu for a network.
@@ -1905,7 +1889,7 @@ namespace ConsoleCommands {
         // Check if it's the sell container
         if (a_formID == mgr->GetSellContainerFormID()) {
             mgr->ClearSellContainer();
-            RE::DebugNotification(T("$SLID_NotifySellRemoved").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NotifySellRemoved").c_str());
             if (ref) Feedback::OnClearSellContainer(ref);
             return;
         }
@@ -1931,11 +1915,11 @@ namespace ConsoleCommands {
                 DisplayName::Clear(a_formID);
             }
             std::string msg = TF("$SLID_NotifyDeregistered", tagName);
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
             if (ref) Feedback::OnUntagContainer(ref);
         } else {
             // Not tagged and not a master or sell — nothing to remove
-            RE::DebugNotification(T("$SLID_ErrNotMasterOrTagged").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrNotMasterOrTagged").c_str());
             Feedback::OnError();
         }
     }
@@ -1949,7 +1933,7 @@ namespace ConsoleCommands {
 
         // Cannot designate a sell container as master
         if (mgr->GetSellContainerFormID() == a_formID) {
-            RE::DebugNotification(T("$SLID_ErrSellAsMaster").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrSellAsMaster").c_str());
             Feedback::OnError();
             return;
         }
@@ -2008,7 +1992,7 @@ namespace ConsoleCommands {
                 auto* ref2 = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_formID);
                 if (ref2) Feedback::OnTagContainer(ref2);
                 std::string msg = TF("$SLID_NotifyAddedToLink", chosenName, networkName);
-                RE::DebugNotification(msg.c_str());
+                RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
             });
     }
 
@@ -2022,13 +2006,13 @@ namespace ConsoleCommands {
         // Cannot designate a master as sell
         auto masterNet = mgr->FindNetworkByMaster(a_formID);
         if (!masterNet.empty()) {
-            RE::DebugNotification(T("$SLID_ErrMasterAsSell").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrMasterAsSell").c_str());
             Feedback::OnError();
             return;
         }
 
         if (mgr->HasSellContainer()) {
-            RE::DebugNotification(T("$SLID_ErrSellAlreadySet").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_ErrSellAlreadySet").c_str());
             Feedback::OnError();
             return;
         }
@@ -2041,7 +2025,7 @@ namespace ConsoleCommands {
 
         DisplayName::Apply(a_formID);
 
-        RE::DebugNotification(T("$SLID_NotifySellDesignated").c_str());
+        RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NotifySellDesignated").c_str());
         Feedback::OnSetSellContainer(ref);
     }
 
@@ -2093,9 +2077,9 @@ namespace ConsoleCommands {
                     auto result = Distributor::Restock(networkName);
                     if (result.totalItems > 0) {
                         std::string msg = TF("$SLID_NotifyRestocked", std::to_string(result.totalItems));
-                        RE::DebugNotification(msg.c_str());
+                        RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                     } else {
-                        RE::DebugNotification(T("$SLID_NothingToRestock").c_str());
+                        RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToRestock").c_str());
                     }
                 });
             return;
@@ -2104,9 +2088,9 @@ namespace ConsoleCommands {
         auto result = Distributor::Restock(a_networkName);
         if (result.totalItems > 0) {
             std::string msg = TF("$SLID_NotifyRestocked", std::to_string(result.totalItems));
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
         } else {
-            RE::DebugNotification(T("$SLID_NothingToRestock").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToRestock").c_str());
         }
     }
 
@@ -2151,7 +2135,7 @@ namespace ConsoleCommands {
         FilterRegistry::GetSingleton()->Reload();
         TraitEvaluator::Init();
         TraitEvaluator::ValidateKeywords();
-        RE::DebugNotification(T("$SLID_FiltersReloaded").c_str());
+        RE::SendHUDMessage::ShowHUDMessage(T("$SLID_FiltersReloaded").c_str());
         logger::info("Filters reloaded by user request");
     }
 
@@ -2248,7 +2232,7 @@ namespace ConsoleCommands {
         if (targetFormID != 0) {
             auto* targetRef = RE::TESForm::LookupByID<RE::TESObjectREFR>(targetFormID);
             if (targetRef && ContainerUtils::IsNonPersistent(targetRef)) {
-                RE::DebugNotification(T("$SLID_NonPersistentWarning").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NonPersistentWarning").c_str());
                 return;
             }
         }

@@ -119,7 +119,7 @@ void FilterRow::OpenContainerDropdown(const DropdownContext& a_ctx, int a_childI
                                        OnContainerResult a_onResult)
 {
     logger::info("OpenContainerDropdown: this={}, childIndex={}, movie={}, anchor=({:.1f},{:.1f})",
-                 fmt::ptr(this), a_childIndex, a_ctx.movie ? "valid" : "null",
+                 static_cast<const void*>(this), a_childIndex, a_ctx.movie ? "valid" : "null",
                  a_ctx.anchorX, a_ctx.anchorY);
 
     if (!a_ctx.movie) {
@@ -251,7 +251,7 @@ void FilterRow::BeginSetup(const DropdownContext& a_ctx,
                             std::function<void()> a_onCancelled)
 {
     logger::info("BeginSetup: this={}, movie={}, anchor=({:.1f},{:.1f}), existingRows={}",
-                 fmt::ptr(this), a_ctx.movie ? "valid" : "null",
+                 static_cast<const void*>(this), a_ctx.movie ? "valid" : "null",
                  a_ctx.anchorX, a_ctx.anchorY, a_existingRows.size());
 
     if (!a_ctx.movie) {

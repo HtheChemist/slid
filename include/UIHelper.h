@@ -20,7 +20,7 @@ private:
     class CallbackAdapter : public RE::IMessageBoxCallback {
     public:
         CallbackAdapter(Callback a_fn) : m_fn(std::move(a_fn)) {}
-        void Run(Message a_msg) override {
+        void operator()(std::uint8_t a_msg) override {
             if (m_fn) {
                 int idx = static_cast<int>(a_msg);
                 logger::debug("MessageBox callback: index = {}", idx);

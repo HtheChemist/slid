@@ -37,7 +37,7 @@ namespace RestockConfig {
     }
 
     Menu::Menu() {
-        depthPriority = 5;
+        depthPriority = static_cast<RE::UI_DEPTH_PRIORITY>(5);
 
         menuFlags.set(RE::UI_MENU_FLAGS::kPausesGame);
         menuFlags.set(RE::UI_MENU_FLAGS::kUsesMenuContext);

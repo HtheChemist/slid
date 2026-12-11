@@ -315,11 +315,11 @@ void Dropdown::RenderClosed(RE::GFxMovieView* a_movie, RE::GFxValue& a_parentCli
 void Dropdown::Open(RE::GFxMovieView* a_movie, double a_anchorX, double a_anchorY,
                     const Config& a_config, std::vector<Entry> a_entries, Callback a_callback) {
     logger::info("Dropdown::Open: this={}, title='{}', entries={}, anchor=({:.1f},{:.1f}), movie={}, prevOpen={}",
-                 fmt::ptr(this), a_config.title, a_entries.size(), a_anchorX, a_anchorY,
-                 a_movie ? "valid" : "null", s_openInstance ? fmt::ptr(s_openInstance) : "null");
+                 static_cast<const void*>(this), a_config.title, a_entries.size(), a_anchorX, a_anchorY,
+                 a_movie ? "valid" : "null", static_cast<const void*>(s_openInstance));
 
     if (s_openInstance) {
-        logger::info("Dropdown::Open: cancelling previous instance {}", fmt::ptr(s_openInstance));
+        logger::info("Dropdown::Open: cancelling previous instance {}", static_cast<const void*>(s_openInstance));
         s_openInstance->Cancel();
     }
 

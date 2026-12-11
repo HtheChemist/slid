@@ -37,7 +37,7 @@ namespace TagInputMenu {
     }
 
     Menu::Menu() {
-        depthPriority = 5;  // above ConfigMenu (3)
+        depthPriority = static_cast<RE::UI_DEPTH_PRIORITY>(5);  // above ConfigMenu (3)
 
         menuFlags.set(RE::UI_MENU_FLAGS::kPausesGame);
         menuFlags.set(RE::UI_MENU_FLAGS::kUsesMenuContext);
@@ -91,7 +91,7 @@ namespace TagInputMenu {
         // AllowTextInput(false) still decrements — corrupting the counter). Only call
         // if we can actually increment, and track ownership so we decrement exactly once.
         auto controlMap = RE::ControlMap::GetSingleton();
-        if (controlMap && controlMap->textEntryCount != -1) {
+        if (controlMap && controlMap->GetRuntimeData().textEntryCount != -1) {
             controlMap->AllowTextInput(true);
             m_ownedTextInput = true;
         }
@@ -1109,7 +1109,7 @@ namespace TagInputMenu {
         std::string msg = s_isRename
             ? TF("$SLID_NotifyRenamed", a_name)
             : TF("$SLID_NotifyTagged", a_name);
-        RE::DebugNotification(msg.c_str());
+        RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
 
         auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(s_pendingFormID);
         if (ref) {
@@ -1154,7 +1154,7 @@ namespace TagInputMenu {
             // Software keyboard: intercept CharEvents
             if (event->GetEventType() == RE::INPUT_EVENT_TYPE::kChar) {
                 auto* charEvent = static_cast<RE::CharEvent*>(event);
-                Menu::HandleChar(charEvent->keycode);
+                Menu::HandleChar(charEvent->keyCode);
                 continue;
             }
 

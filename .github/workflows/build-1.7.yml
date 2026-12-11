@@ -16,12 +16,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache vcpkg binary packages
-        uses: actions/cache@v4
+      # Restore vcpkg packages AND the CMake build tree (compiled CommonLibSSE-NG objects) from the
+      # previous run. Saved below with if: always(), so failed builds still warm the cache and the
+      # next run only recompiles the plugin's own sources.
+      - name: Restore build cache
+        uses: actions/cache/restore@v4
         with:
-          path: ${{ github.workspace }}/vcpkg_binary_cache
-          key: vcpkg-bin-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/ports/**') }}
-          restore-keys: vcpkg-bin-
+          path: |
+            ${{ github.workspace }}/vcpkg_binary_cache
+            build/release
+          key: build-${{ github.run_id }}
+          restore-keys: build-
 
       - name: Clone vcpkg
         shell: pwsh
@@ -54,3 +59,12 @@ jobs:
             build/release/Release/SLID.dll
             build/release/Release/SLID.pdb
           if-no-files-found: error
+
+      - name: Save build cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ github.workspace }}/vcpkg_binary_cache
+            build/release
+          key: build-${{ github.run_id }}

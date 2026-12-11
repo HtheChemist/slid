@@ -1195,7 +1195,7 @@ void NetworkManager::LoadConfigFromINI() {
                      preset.name, preset.resolvedMasterFormID,
                      preset.filters.size(), preset.tags.size(),
                      preset.whooshFilters.size(), preset.warnings.size(),
-                     preset.resolvedSellFormID ? fmt::format(", sell={:08X}", preset.resolvedSellFormID) : "");
+                     preset.resolvedSellFormID ? std::format(", sell={:08X}", preset.resolvedSellFormID) : "");
         ++presetsLoaded;
         ++it;
     }
@@ -1436,7 +1436,7 @@ bool NetworkManager::ActivatePreset(const std::string& a_name) {
         } else {
             logger::info("ActivatePreset '{}': sell container already set ({:08X}), skipping preset sell ({:08X})",
                          a_name, GetSellContainerFormID(), preset->resolvedSellFormID);
-            RE::DebugNotification("SLID: Sell container already set, preset sell skipped.");
+            RE::SendHUDMessage::ShowHUDMessage("SLID: Sell container already set, preset sell skipped.");
         }
     }
 

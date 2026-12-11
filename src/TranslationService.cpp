@@ -26,7 +26,7 @@ void TranslationService::Load() {
     logger::info("TranslationService: Game language is '{}'", language);
 
     auto path = std::filesystem::path("Data/Interface/Translations") /
-                fmt::format("SLID_{}.txt", language);
+                std::format("SLID_{}.txt", language);
 
     if (ParseFile(path)) {
         logger::info("TranslationService: Loaded {} translations from {}",

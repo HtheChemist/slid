@@ -90,7 +90,7 @@ namespace SLIDMenu {
     }
 
     ConfigMenu::ConfigMenu() {
-        depthPriority = 3;
+        depthPriority = static_cast<RE::UI_DEPTH_PRIORITY>(3);
 
         menuFlags.set(RE::UI_MENU_FLAGS::kPausesGame);
         menuFlags.set(RE::UI_MENU_FLAGS::kUsesMenuContext);
@@ -466,9 +466,9 @@ namespace SLIDMenu {
 
         if (result.totalItems > 0) {
             std::string msg = TF("$SLID_NotifySorted", std::to_string(result.totalItems));
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
         } else {
-            RE::DebugNotification(T("$SLID_NothingToSort").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToSort").c_str());
         }
     }
 
@@ -514,9 +514,9 @@ namespace SLIDMenu {
 
         if (moved > 0) {
             std::string msg = TF("$SLID_NotifySwept", std::to_string(moved));
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
         } else {
-            RE::DebugNotification(T("$SLID_NothingToSweep").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToSweep").c_str());
         }
     }
 
@@ -538,9 +538,9 @@ namespace SLIDMenu {
                 if (moved > 0) {
                     Feedback::OnWhoosh();
                     std::string msg = TF("$SLID_NotifyWhooshed", std::to_string(moved));
-                    RE::DebugNotification(msg.c_str());
+                    RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                 } else {
-                    RE::DebugNotification(T("$SLID_NothingToWhoosh").c_str());
+                    RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToWhoosh").c_str());
                 }
 
                 BuildStagesFromNetwork();
@@ -553,9 +553,9 @@ namespace SLIDMenu {
         if (moved > 0) {
             Feedback::OnWhoosh();
             std::string msg = TF("$SLID_NotifyWhooshed", std::to_string(moved));
-            RE::DebugNotification(msg.c_str());
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
         } else {
-            RE::DebugNotification(T("$SLID_NothingToWhoosh").c_str());
+            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToWhoosh").c_str());
         }
 
         BuildStagesFromNetwork();

@@ -39,7 +39,7 @@ namespace Diagnostics {
         if (ts && ts->IsLoaded()) {
             translationCount = ts->GetKeyCount();
             if (translationCount < 50) {
-                warnings.push_back(fmt::format("low translation count ({})", translationCount));
+                warnings.push_back(std::format("low translation count ({})", translationCount));
             }
         } else {
             warnings.push_back("TranslationService not loaded");
@@ -55,7 +55,7 @@ namespace Diagnostics {
         // 5. Keyword resolution — validate all keyword: traits in loaded filters
         uint32_t keywordFailures = TraitEvaluator::ValidateKeywords();
         if (keywordFailures > 0) {
-            warnings.push_back(fmt::format("{} keyword(s) failed to resolve", keywordFailures));
+            warnings.push_back(std::format("{} keyword(s) failed to resolve", keywordFailures));
         }
 
         // 6. Network state
@@ -67,7 +67,7 @@ namespace Diagnostics {
             if (net.masterUnavailable) ++unavailableCount;
         }
         if (unavailableCount > 0) {
-            warnings.push_back(fmt::format("{} network(s) with unavailable master", unavailableCount));
+            warnings.push_back(std::format("{} network(s) with unavailable master", unavailableCount));
         }
 
         // Output summary

@@ -197,9 +197,9 @@ namespace ActivationHook {
                         if (moved > 0) {
                             Feedback::OnWhoosh();
                             std::string msg = TF("$SLID_NotifyWhooshed", std::to_string(moved));
-                            RE::DebugNotification(msg.c_str());
+                            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                         } else {
-                            RE::DebugNotification(T("$SLID_NothingToWhoosh").c_str());
+                            RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToWhoosh").c_str());
                         }
                     });
                 return;
@@ -209,9 +209,9 @@ namespace ActivationHook {
             if (moved > 0) {
                 Feedback::OnWhoosh();
                 std::string msg = TF("$SLID_NotifyWhooshed", std::to_string(moved));
-                RE::DebugNotification(msg.c_str());
+                RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
             } else {
-                RE::DebugNotification(T("$SLID_NothingToWhoosh").c_str());
+                RE::SendHUDMessage::ShowHUDMessage(T("$SLID_NothingToWhoosh").c_str());
             }
         }
 

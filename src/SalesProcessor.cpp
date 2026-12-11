@@ -24,7 +24,7 @@ namespace SalesProcessor {
                 std::string msg = TF("$SLID_NotifySold",
                                      std::to_string(result.itemsSold),
                                      std::to_string(result.goldEarned));
-                RE::DebugNotification(msg.c_str());
+                RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
                 logger::info("SalesProcessor: {}", msg);
                 anySold = true;
             }
@@ -40,7 +40,7 @@ namespace SalesProcessor {
                                       vendorCount,
                                       std::to_string(vendorResult.totalItemsSold),
                                       std::to_string(vendorResult.totalGoldEarned));
-                RE::DebugNotification(vmsg.c_str());
+                RE::SendHUDMessage::ShowHUDMessage(vmsg.c_str());
                 logger::info("SalesProcessor: {}", vmsg);
                 anySold = true;
             }
