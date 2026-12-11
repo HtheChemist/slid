@@ -1,3 +1,4 @@
+#include "FormLookup.h"
 #include "Diagnostics.h"
 #include "FilterRegistry.h"
 #include "NetworkManager.h"
@@ -11,7 +12,7 @@ namespace Diagnostics {
 
         // 1. Context Power — player has SLID_ContextSPEL
         bool powerOK = false;
-        if (auto* spell = RE::TESForm::LookupByEditorID<RE::SpellItem>("SLID_ContextSPEL")) {
+        if (auto* spell = FormLookup::ContextSpell()) {
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (player && player->HasSpell(spell)) {
                 powerOK = true;

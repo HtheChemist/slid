@@ -1,3 +1,4 @@
+#include "FormLookup.h"
 #include "ConsoleCommands.h"
 #include "NetworkManager.h"
 #include "VendorRegistry.h"
@@ -750,7 +751,7 @@ namespace ConsoleCommands {
             }
 
             // Also remove context power if present (will re-add below if enabled)
-            auto* contextSpell = RE::TESForm::LookupByEditorID<RE::SpellItem>("SLID_ContextSPEL");
+            auto* contextSpell = FormLookup::ContextSpell();
             if (contextSpell && player->HasSpell(contextSpell)) {
                 player->RemoveSpell(contextSpell);
                 ++removed;
@@ -2386,7 +2387,7 @@ namespace ConsoleCommands {
         }
 
         // New unified context power (looked up by EditorID — no hardcoded FormID)
-        if (auto* contextSpell = RE::TESForm::LookupByEditorID<RE::SpellItem>("SLID_ContextSPEL")) {
+        if (auto* contextSpell = FormLookup::ContextSpell()) {
             g_slidSpellIDs.insert(contextSpell->GetFormID());
             logger::info("RegisterEventSink: added SLID_ContextSPEL ({:08X}) to spell capture set",
                          contextSpell->GetFormID());
@@ -2401,7 +2402,7 @@ namespace ConsoleCommands {
             // INFO records aren't in the normal LookupForm/LookupByEditorID maps.
             // Derive the runtime FormID from a sibling form's ESL load-order prefix.
             // ESL format: FE{index:3 hex}{local:3 hex} — 12-bit local IDs (0x000–0xFFF).
-            auto* siblingForm = RE::TESForm::LookupByEditorID("SLID_VendorDialogueFaction");
+            auto* siblingForm = FormLookup::VendorDialogueFaction();
             if (siblingForm) {
                 constexpr RE::FormID kAcceptLocalID = 0x821;  // SLID_VendorAccept INFO
                 constexpr RE::FormID kCancelLocalID = 0x822;  // SLID_VendorCancel INFO

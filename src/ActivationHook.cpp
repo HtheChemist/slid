@@ -1,3 +1,4 @@
+#include "FormLookup.h"
 #include "ActivationHook.h"
 #include "NetworkManager.h"
 #include "VendorRegistry.h"
@@ -28,7 +29,6 @@ namespace ActivationHook {
         constexpr auto kVendorEnabledEditorID    = "SLID_VendorEnabled"sv;
         constexpr auto kVendorRegisteredEditorID = "SLID_VendorRegistered"sv;
         constexpr auto kVendorQuestEditorID      = "SLID_VendorQuest"sv;
-        constexpr auto kVendorDialogueFactionID  = "SLID_VendorDialogueFaction"sv;
 
         // Track the last NPC we added to our dialogue faction so we can remove them next time
         RE::FormID s_lastDialogueFactionNPC = 0;
@@ -58,7 +58,7 @@ namespace ActivationHook {
         /// We add the NPC to this faction synchronously here — the engine evaluates it
         /// immediately when building the dialogue topic list. This is the NFF-proven pattern.
         void PrepareVendorDialogue(RE::Actor* a_actor) {
-            auto* dialogueFaction = RE::TESForm::LookupByEditorID<RE::TESFaction>(kVendorDialogueFactionID);
+            auto* dialogueFaction = FormLookup::VendorDialogueFaction();
             auto* globalEnabled = RE::TESForm::LookupByEditorID<RE::TESGlobal>(kVendorEnabledEditorID);
             auto* globalRegistered = RE::TESForm::LookupByEditorID<RE::TESGlobal>(kVendorRegisteredEditorID);
             if (!dialogueFaction || !globalEnabled || !globalRegistered) {

@@ -1,3 +1,4 @@
+#include "FormLookup.h"
 #include "Version.h"
 #include "Settings.h"
 #include "ActivationHook.h"
@@ -120,7 +121,7 @@ namespace {
         }
 
         // Look up the unified context power by EditorID
-        auto* contextSpell = RE::TESForm::LookupByEditorID<RE::SpellItem>("SLID_ContextSPEL");
+        auto* contextSpell = FormLookup::ContextSpell();
 
         if (!Settings::bModEnabled) {
             // Mod disabled — also remove context power if present
