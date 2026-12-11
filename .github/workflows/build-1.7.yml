@@ -35,7 +35,7 @@ jobs:
         # Pick the generator matching whatever VS major version is installed.
         run: |
           $vsMajor = (& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property catalog_productLineVersion)
-          $gen = switch ($vsMajor) { "2022" { "Visual Studio 17 2022" } "2026" { "Visual Studio 18 2026" } default { "Visual Studio 17 2022" } }
+          $gen = switch ($vsMajor) { { $_ -in "17","2022" } { "Visual Studio 17 2022" } { $_ -in "18","2026" } { "Visual Studio 18 2026" } default { "Visual Studio 17 2022" } }
           Write-Host "VS $vsMajor -> generator '$gen'"
           cmake --version
           cmake --preset release -G "$gen" -A x64
