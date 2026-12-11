@@ -1,0 +1,56 @@
+# Test build for the Skyrim 1.7 port (alandtse CommonLibSSE-NG).
+# Runs on any push to skyrim-1.7 or manually; uploads the DLL as an artifact.
+name: Build (1.7 port)
+
+on:
+  push:
+    branches: [skyrim-1.7]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/vcpkg_binary_cache,readwrite"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache vcpkg binary packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/vcpkg_binary_cache
+          key: vcpkg-bin-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/ports/**') }}
+          restore-keys: vcpkg-bin-
+
+      - name: Clone vcpkg
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git
+          ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+
+      - name: Configure
+        shell: pwsh
+        # The preset pins "Visual Studio 17 2022"; windows-latest now ships a newer VS.
+        # Pick the generator matching whatever VS major version is installed.
+        run: |
+          $vsMajor = (& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property catalog_productLineVersion)
+          $gen = switch ($vsMajor) { "2022" { "Visual Studio 17 2022" } "2026" { "Visual Studio 18 2026" } default { "Visual Studio 17 2022" } }
+          Write-Host "VS $vsMajor -> generator '$gen'"
+          cmake --version
+          cmake --preset release -G "$gen" -A x64
+        env:
+          VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build/release --config Release
+
+      - name: Upload DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: SLID-1.7-test
+          path: |
+            build/release/Release/SLID.dll
+            build/release/Release/SLID.pdb
+          if-no-files-found: error
